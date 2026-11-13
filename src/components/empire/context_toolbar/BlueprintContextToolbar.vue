@@ -11,7 +11,7 @@ const props = defineProps<{
     name: string
     type: StationType
     count: number
-    minerals: string[]
+    missingMinerals: string[]
   } | null
   workbenchMode: 'overview' | 'station' | 'transit' | 'npc-trade' | 'terraforming' | 'tech-tree' | 'research'
   titleModel: {
@@ -21,7 +21,8 @@ const props = defineProps<{
   settings: Partial<StationSettings> | StationSettings | null
   races: Array<{ value: string; label: string }>
   stationTypes?: Array<{ value: StationType; label: string }>
-  availableMinerals?: string[]
+  availableMinerals: Array<{ id: string; label: string; selected: boolean }>
+  selectedMineralCount: number
 }>()
 
 const emit = defineEmits<{
@@ -116,7 +117,6 @@ const titleValue = computed({
 })
 
 const showMineralPopover = ref(false)
-const selectedMinerals = computed(() => props.station?.minerals || [])
 
 const toggleMineral = (mineral: string) => {
   if (props.station) emit('toggleMineral', mineral)
@@ -190,10 +190,10 @@ const handleOpenImport = () => {
           >
             <label class="group-label cursor-pointer">{{ t('toolbar.sector_resources') }}</label>
             <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded px-2 min-w-[60px] justify-center h-6">
-              <span class="text-xs text-slate-500" v-if="selectedMinerals.length === 0">{{ t('toolbar.no_resources') }}</span>
+              <span class="text-xs text-slate-500" v-if="selectedMineralCount === 0">{{ t('toolbar.no_resources') }}</span>
               <template v-else>
                 <span class="text-xs">💎</span>
-                <span class="text-xs font-bold font-mono text-sky-400">{{ selectedMinerals.length }}</span>
+                <span class="text-xs font-bold font-mono text-sky-400">{{ selectedMineralCount }}</span>
               </template>
             </div>
           </div>
@@ -202,16 +202,16 @@ const handleOpenImport = () => {
             <div class="popover-header">{{ t('toolbar.select_resources') }}</div>
             <div class="popover-content">
               <label
-                v-for="m in props.availableMinerals || []"
-                :key="m"
+                v-for="m in availableMinerals"
+                :key="m.id"
                 class="mineral-option"
               >
                 <input
                   type="checkbox"
-                  :checked="selectedMinerals.includes(m)"
-                  @change="toggleMineral(m)"
+                  :checked="m.selected"
+                  @change="toggleMineral(m.id)"
                 />
-                <span class="text-xs text-slate-300">{{ m }}</span>
+                <span class="text-xs text-slate-300">{{ m.label }}</span>
               </label>
             </div>
             <div class="fixed inset-0 z-[-1]" @click="showMineralPopover = false"></div>

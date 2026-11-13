@@ -16,6 +16,7 @@ import type {
 } from '@/types/x4'
 import { resolveModuleId } from './blueprintParser'
 import { CURRENT_EMPIRE_VERSION, CURRENT_FLOW_VERSION, CURRENT_SHIP_BLUEPRINT_VERSION } from './storageVersions'
+import { normalizeMissingMinerals } from './mineralDependencies'
 import { normalizeSectorLinks } from './sectorLinks'
 
 type ModuleLookup = {
@@ -104,6 +105,7 @@ function toStationPlan(raw: unknown, index: number): StationPlan {
     lastUpdated: Number(station.lastUpdated) || Date.now(),
     lockedWares: Array.isArray(station.lockedWares) ? deepClone(station.lockedWares) : [],
     warePriority: isObject(station.warePriority) ? deepClone(station.warePriority) as Record<string, number> : {},
+    missingMinerals: normalizeMissingMinerals(station.missingMinerals),
     location: normalizeLocation(station.location)
   }
 }

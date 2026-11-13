@@ -25,6 +25,7 @@ import i18n from '@/i18n'
 import { useGameDataStore } from './useGameDataStore'
 import { useEmpireDataStore } from './useEmpireDataStore'
 import { useActiveViewStore } from './useActiveViewStore'
+import { isMineralId, getMineralDependentWares } from './logic/mineralDependencies'
 import { migrateEmpireStateToCurrent } from './logic/stateMigrations'
 import { DEFAULT_STATION_SETTINGS, type StationComputeDeps } from './state/stationSettings'
 import { StationDerivedMap, type StationDerivedStaticDeps } from './state/StationDerivedMap'
@@ -578,9 +579,8 @@ function updateStationModules(stationId: string, modules: SavedModule[]) {
     syncPlanStationDerivedSnapshot(stationId)
   }
 
-  function updateStationMinerals(stationId: string, minerals: string[]) {
-    empireDataStore.updateStationMineralsInEmpire(activeEmpire.value, stationId, minerals)
-    syncPlanStationDerivedSnapshot(stationId)
+  function updateStationMissingMinerals(stationId: string, missingMinerals: string[]) {
+    empireDataStore.updateStationMissingMineralsInEmpire(activeEmpire.value, stationId, missingMinerals)
   }
 
   function setStationLocation(stationId: string, location: EntityLocation | null): boolean {
@@ -956,7 +956,11 @@ function updateStationModules(stationId: string, modules: SavedModule[]) {
       name: station.name,
       stationType: station.type || 'industrial',
       count: station.count ?? 1,
-      minerals: station.minerals || [],
+      mineralDependentWareIds: [...getMineralDependentWares(
+        state.productionFlows, station.missingMinerals!, lockedWares.value,
+        wareId => findBestProducer(wareId, settings.value.racePreference, state.resolvedModules, calculationModulesMap.value, gameData.waresMap)
+      )],
+      missingMinerals: station.missingMinerals!,
       plannedModules: state.plannedModules,
       effectivePlannedModules: state.effectivePlannedModules || state.plannedModules,
       recommendedModules: state.recommendedModules || [],
@@ -1046,11 +1050,12 @@ function updateStationModules(stationId: string, modules: SavedModule[]) {
 
   function toggleMineralFromActive(mineral: string) {
     if (!editableStationPlan.value) return
-    const current = editableStationPlan.value.minerals || []
+    if (!isMineralId(mineral)) return
+    const current = editableStationPlan.value.missingMinerals!
     const newMinerals = current.includes(mineral)
       ? current.filter((m: string) => m !== mineral)
       : [...current, mineral]
-    updateStationMinerals(editableStationPlan.value.id, newMinerals)
+    updateStationMissingMinerals(editableStationPlan.value.id, newMinerals)
   }
 
   return {
@@ -1092,7 +1097,7 @@ function updateStationModules(stationId: string, modules: SavedModule[]) {
     updateStationModules,
     updateStationType: updateStationTypeFromActive,
     updateStationCount: updateStationCountFromActive,
-    updateStationMinerals,
+    updateStationMissingMinerals,
     setStationLocation,
     setSectorLocation,
     applyImportedStationPayload,

@@ -39,6 +39,8 @@ const props = defineProps<{
     operations: EmpireGapItem[]
     supply: EmpireGapItem[]
   }
+  isMineralAffected?: (wareId: string) => boolean
+  showWareActions?: (wareId: string) => boolean
   isWareLocked?: (wareId: string) => boolean
   getResolvedLevel?: (wareId: string) => number
   isWareOperable?: (wareId: string) => boolean
@@ -239,6 +241,8 @@ const hasAllocationData = computed(() =>
         v-if="isAllocationVolumeMode && hasAllocationData"
         :groups="props.allocationVolumeGroups || []"
         :cargo-only-items="props.allocationCargoOnlyItems || []"
+        :is-mineral-affected="props.isMineralAffected"
+        :show-ware-actions="props.showWareActions"
         :is-ware-locked="props.isWareLocked"
         :get-resolved-level="props.getResolvedLevel"
         :is-ware-operable="props.isWareOperable"
@@ -255,6 +259,8 @@ const hasAllocationData = computed(() =>
             :title="group.title"
             :items="group.items"
             :viewMode="viewMode"
+            :isMineralAffected="props.isMineralAffected"
+            :showWareActions="props.showWareActions"
             :isWareLocked="props.isWareLocked"
             :getResolvedLevel="props.getResolvedLevel"
             :isWareOperable="props.isWareOperable"
@@ -282,6 +288,8 @@ const hasAllocationData = computed(() =>
           :title="group.title"
           :items="group.items"
           :viewMode="viewMode"
+          :isMineralAffected="props.isMineralAffected"
+          :showWareActions="props.showWareActions"
           :isWareLocked="props.isWareLocked"
           :getResolvedLevel="props.getResolvedLevel"
           :isWareOperable="props.isWareOperable"
@@ -355,6 +363,8 @@ const hasAllocationData = computed(() =>
             :title="group.title" 
             :items="group.items" 
             :viewMode="viewMode"
+            :isMineralAffected="props.isMineralAffected"
+            :showWareActions="props.showWareActions"
             :isWareLocked="props.isWareLocked"
             :getResolvedLevel="props.getResolvedLevel"
             :isWareOperable="props.isWareOperable"

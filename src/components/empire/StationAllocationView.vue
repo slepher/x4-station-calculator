@@ -11,6 +11,8 @@ const props = defineProps<{
   cargoOnlyItems: AllocationCargoOnlyItem[]
   hasArchiveStation?: boolean
   hideActions?: boolean
+  isMineralAffected?: (wareId: string) => boolean
+  showWareActions?: (wareId: string) => boolean
   isWareLocked?: (wareId: string) => boolean
   getResolvedLevel?: (wareId: string) => number
   isWareOperable?: (wareId: string) => boolean
@@ -63,6 +65,8 @@ function getGroupTitle(key: 'container' | 'solid' | 'liquid'): string {
         v-for="item in group.items"
         :key="item.wareId"
         :ware-id="item.wareId"
+        :mineral-affected="props.isMineralAffected?.(item.wareId)"
+        :show-actions="props.showWareActions?.(item.wareId)"
         :name="item.name"
         :current-count="item.currentCount"
         :target-count="item.targetCount"

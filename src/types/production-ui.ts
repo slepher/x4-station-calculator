@@ -44,12 +44,13 @@ export interface ContextToolbarProps {
     name: string
     type: StationType
     count: number
-    minerals: string[]
+    missingMinerals: string[]
   } | null
   settings: StationSettings | null
   races: Array<{ value: string; label: string }>
   stationTypes: Array<{ value: StationType; label: string }>
-  availableMinerals: string[]
+  availableMinerals: Array<{ id: string; label: string; selected: boolean }>
+  selectedMineralCount: number
 }
 
 export interface ContextToolbarEmits {

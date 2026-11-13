@@ -14,6 +14,8 @@ const props = defineProps<{
   resourceId: string
   netRate: number
   name: string
+  mineralAffected?: boolean
+  showActions?: boolean
   details?: DerivedFlowContribution[]
   locked?: boolean
   priorityLevel?: number
@@ -159,7 +161,7 @@ const classWithSymbol = (displayValue: number, className:string) => [className, 
         :isPositive="displayValue >= 0"
       >
         <template #title>
-          <span class="header-name" data-testid="flow-name">{{ name }}</span>
+          <span class="header-name" :class="{ 'mineral-affected': mineralAffected }" data-testid="flow-name">{{ name }}</span>
         </template>
         <template #header>
           <div :class="classWithSymbol(displayValue, 'value')" v-if="viewMode === 'economy' || viewMode === 'quantity'" data-testid="flow-value">
@@ -227,6 +229,7 @@ const classWithSymbol = (displayValue: number, className:string) => [className, 
     </div>
     <div class="flow-action-rail">
       <FavoriteButton
+        v-if="showActions !== false"
         :level="priorityLevel ?? 0"
         :disabled="favoriteDisabled"
         :has-consumption="hasConsumption"
@@ -238,6 +241,7 @@ const classWithSymbol = (displayValue: number, className:string) => [className, 
         @update:level="handleTogglePriority($event)"
       />
       <LockButton
+        v-if="showActions !== false"
         :locked="locked"
         :disabled="nonOperableComputed"
         @update:locked="handleToggleLock($event)"
@@ -265,6 +269,8 @@ const classWithSymbol = (displayValue: number, className:string) => [className, 
 .lock-btn.is-locked.non-operable {
   @apply text-amber-500/30 bg-transparent;
 }
+
+.header-name.mineral-affected { @apply text-red-400; }
 
 .header-name {
   @apply text-sm font-medium text-slate-200;

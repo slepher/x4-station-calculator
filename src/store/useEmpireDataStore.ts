@@ -1,3 +1,4 @@
+import { normalizeMissingMinerals } from './logic/mineralDependencies'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { EntityLocation, SavedEmpiresState, EmpirePlan, SavedModule, SectorPlan, StationPlan, StationSettings, StationType } from '@/types/x4'
@@ -29,6 +30,7 @@ function createDefaultStation(name: string, type: StationType = 'industrial'): S
     modules: [],
     settings: { ...DEFAULT_STATION_SETTINGS },
     lastUpdated: Date.now(),
+    missingMinerals: [],
     lockedWares: [],
     warePriority: {},
     location: undefined
@@ -228,11 +230,11 @@ export const useEmpireDataStore = defineStore('empireData', () => {
     return true
   }
 
-  function updateStationMineralsInEmpire(empire: EmpirePlan | null, stationId: string, minerals: string[]): boolean {
+  function updateStationMissingMineralsInEmpire(empire: EmpirePlan | null, stationId: string, missingMinerals: string[]): boolean {
     if (!empire) return false
     const station = empire.stations.find((item) => item.id === stationId)
     if (!station) return false
-    station.minerals = minerals
+    station.missingMinerals = normalizeMissingMinerals(missingMinerals)
     station.lastUpdated = Date.now()
     return true
   }
@@ -415,7 +417,7 @@ export const useEmpireDataStore = defineStore('empireData', () => {
     updateStationSectorInEmpire,
     updateStationTypeInEmpire,
     updateStationCountInEmpire,
-    updateStationMineralsInEmpire,
+    updateStationMissingMineralsInEmpire,
     renameEmpireDraft,
     moveStationToSectorInEmpire,
     setStationLocationInEmpire,

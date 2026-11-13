@@ -93,7 +93,8 @@ export interface ProductionStationState {
   name: string
   stationType?: StationType
   count?: number
-  minerals?: string[]
+  missingMinerals: string[]
+  mineralDependentWareIds: string[]
   plannedModules: SavedModule[]
   effectivePlannedModules?: SavedModule[]
   recommendedModules: SavedModule[]

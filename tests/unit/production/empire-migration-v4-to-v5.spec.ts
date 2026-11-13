@@ -2,6 +2,7 @@
  * @vitest-environment node
  */
 import { describe, it, expect } from 'vitest'
+import { CURRENT_EMPIRE_VERSION } from '@/store/logic/storageVersions'
 import { migrateEmpireStateToCurrent } from '@/store/logic/stateMigrations'
 import type { SavedEmpiresState } from '@/types/x4'
 import v4Fixture from '../../fixtures/db/db-4.json'
@@ -19,7 +20,7 @@ describe('V4 → V5 empire migration', () => {
   it('root level only has version, activeId, list', () => {
     const rootKeys = Object.keys(migrated).sort()
     expect(rootKeys).toEqual(['activeId', 'list', 'version'])
-    expect(migrated.version).toBe(5)
+    expect(migrated.version).toBe(CURRENT_EMPIRE_VERSION)
     expect(migrated.activeId).toBe(v4Input.activeId)
   })
 
@@ -31,7 +32,7 @@ describe('V4 → V5 empire migration', () => {
   })
 
   it('each station only has expected fields', () => {
-    const expectedStationKeys = ['count', 'id', 'lastUpdated', 'lockedWares', 'modules', 'name', 'settings', 'type', 'warePriority'].sort()
+    const expectedStationKeys = ['count', 'id', 'lastUpdated', 'lockedWares', 'missingMinerals', 'modules', 'name', 'settings', 'type', 'warePriority'].sort()
     for (const empire of migrated.list) {
       for (const station of empire.stations) {
         const stationKeys = Object.keys(station).sort()

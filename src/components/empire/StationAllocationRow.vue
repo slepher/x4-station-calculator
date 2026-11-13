@@ -8,6 +8,8 @@ import LockButton from '../common/LockButton.vue'
 const props = defineProps<{
   wareId: string
   name: string
+  mineralAffected?: boolean
+  showActions?: boolean
   currentCount: number
   targetCount: number
   recommendedCount: number
@@ -105,7 +107,7 @@ function handleTogglePriority() {
               <path d="M3 2.5L9 6L3 9.5V2.5Z" fill="currentColor" />
             </svg>
           </span>
-          <span class="header-name" :title="name">{{ name }}</span>
+          <span class="header-name" :class="{ 'mineral-affected': mineralAffected }" :title="name">{{ name }}</span>
         </div>
 
         <div v-if="hasArchiveStation" class="bar-shell">
@@ -131,6 +133,7 @@ function handleTogglePriority() {
 
       <div v-if="!hideActions" class="flow-action-rail">
         <FavoriteButton
+        v-if="showActions !== false"
           :level="priorityLevel ?? 0"
           :disabled="false"
           :has-consumption="true"
@@ -142,6 +145,7 @@ function handleTogglePriority() {
           @update:level="handleTogglePriority"
         />
         <LockButton
+        v-if="showActions !== false"
           :locked="locked ?? false"
           :disabled="nonOperable ?? false"
           @update:locked="handleToggleLock"
@@ -227,6 +231,8 @@ function handleTogglePriority() {
 .arrow-open { @apply rotate-90 text-slate-300; }
 
 .label-group { @apply flex items-center gap-2 min-w-0; }
+.header-name.mineral-affected { @apply text-red-400; }
+
 .header-name { @apply text-sm text-slate-200 truncate; }
 
 .bar-shell { @apply relative h-4 rounded bg-slate-950/80 border border-slate-700/40 overflow-hidden; }

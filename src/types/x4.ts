@@ -471,7 +471,7 @@ export interface StationPlan {
   lastUpdated: number;
   lockedWares?: string[];
   warePriority?: Record<string, number>;
-  minerals?: string[];
+  missingMinerals?: string[];
 }
 
 export type StationType = 'industrial' | 'supply' | 'transit' | 'shipyard';

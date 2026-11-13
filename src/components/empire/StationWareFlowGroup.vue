@@ -6,6 +6,8 @@ const props = defineProps<{
   title: string
   items: any[]
   viewMode: 'quantity' | 'volume' | 'economy' | 'transport'
+  isMineralAffected?: (wareId: string) => boolean
+  showWareActions?: (wareId: string) => boolean
   isWareLocked?: (wareId: string) => boolean
   getResolvedLevel?: (wareId: string) => number
   isWareOperable?: (wareId: string) => boolean
@@ -52,6 +54,8 @@ function handleTogglePriority(wareId: string) {
       :key="item.id"
       :resourceId="item.id"
       :name="item.name"
+      :mineral-affected="isMineralAffected?.(item.id)"
+      :show-actions="showWareActions?.(item.id)"
       :netRate="viewMode === 'quantity' ? item.netRate : 0"
       :netVolume="item.netVolume"
       :transportDemand="item.transportDemand"

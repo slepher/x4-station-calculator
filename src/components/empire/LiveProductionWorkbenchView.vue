@@ -361,6 +361,8 @@ function openShipBuildForTransportSelection() {
         :ware-priority-levels="wareflowPresenter.props.warePriorityLevels.value"
         :settings="wareflowPresenter.props.settings.value"
         :empire-gaps="wareflowPresenter.props.empireGaps.value"
+        :is-mineral-affected="wareflowPresenter.props.isMineralAffected"
+        :show-ware-actions="wareflowPresenter.props.showWareActions"
         :is-ware-locked="wareflowPresenter.props.isWareLocked"
         :get-resolved-level="wareflowPresenter.props.getResolvedLevel"
         :is-ware-operable="wareflowPresenter.props.isWareOperable"

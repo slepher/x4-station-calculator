@@ -4,6 +4,10 @@ import type { SavedModule, StationSettings, StationType, BindingSectorGroup } fr
 import type { ArchiveStationData } from '@/types/saveArchive'
 import type { BindingStationPlan, TradeStationBinding } from '@/types/x4'
 import i18n from '@/i18n'
+import { useGameDataStore } from '@/store/useGameDataStore'
+import { MINERAL_IDS } from '@/store/logic/mineralDependencies'
+
+export interface MineralOption { id: string; label: string; selected: boolean }
 
 export interface ToolbarPresenterProps {
   workbenchMode: ComputedRef<ProductionSessionState['workbenchMode']>
@@ -15,7 +19,7 @@ export interface ToolbarPresenterProps {
     name: string
     type: StationType
     count: number
-    minerals: string[]
+    missingMinerals: string[]
   } | null>
   stationCode: ComputedRef<string>
   sectorName: ComputedRef<string>
@@ -25,7 +29,8 @@ export interface ToolbarPresenterProps {
   sectorSunlight: ComputedRef<number>
   races: Array<{ value: string; label: string }>
   stationTypes: Array<{ value: StationType; label: string }>
-  availableMinerals: string[]
+  availableMinerals: ComputedRef<MineralOption[]>
+  selectedMineralCount: ComputedRef<number>
   hasBinding: ComputedRef<boolean>
   hasArchive: ComputedRef<boolean>
   hasActiveBinding: ComputedRef<boolean>
@@ -121,7 +126,13 @@ export function useProductionToolbarPresenter(store: ToolbarPresenterStore): Use
     { value: 'shipyard' as StationType, label: i18n.global.t('toolbar.station_types.shipyard') }
   ]
 
-  const availableMinerals = ['Ore', 'Silicon', 'Ice', 'Hydrogen', 'Helium', 'Methane']
+  const gameData = useGameDataStore()
+  const availableMinerals = computed(() => MINERAL_IDS.map(id => ({
+    id,
+    label: gameData.getWareDisplayName(id),
+    selected: store.stationState !== null && !store.stationState.missingMinerals.includes(id)
+  })))
+  const selectedMineralCount = computed(() => availableMinerals.value.filter(option => option.selected).length)
 
   const showImportModal = ref(false)
 
@@ -165,7 +176,7 @@ export function useProductionToolbarPresenter(store: ToolbarPresenterStore): Use
         name: station.name,
         type: station.stationType || 'industrial',
         count: station.count ?? 1,
-        minerals: station.minerals || []
+        missingMinerals: station.missingMinerals
       }
     }),
     stationCode: computed(() => store.context.stationCode),
@@ -177,6 +188,7 @@ export function useProductionToolbarPresenter(store: ToolbarPresenterStore): Use
     races,
     stationTypes,
     availableMinerals,
+    selectedMineralCount,
     hasBinding: computed(() => store.bindingStation != null),
     hasArchive: computed(() => store.archiveStation != null),
     hasActiveBinding: computed(() => store.activeBinding != null),
@@ -208,7 +220,9 @@ export function useProductionToolbarPresenter(store: ToolbarPresenterStore): Use
     updateStationName: (value: string) => store.updateStationName(value),
     updateStationType: (value) => store.updateStationType(value),
     updateStationCount: (value: number) => (store.updateStationCount || dummyThrow('updateStationCount'))(value),
-    toggleMineral: (mineral: string) => (store.toggleMineral || dummyThrow('toggleMineral'))(mineral),
+    toggleMineral: (mineral: string) => {
+      store.toggleMineral?.(mineral)
+    },
     updateSunlight: (value: number) => store.settingActions.updateSunlight(value),
     updateTransportMinutes: (value: number) => store.settingActions.updateTransportMinutes(value),
     updateRacePreference: (value: string) => store.settingActions.updateRacePreference(value),

@@ -7,6 +7,7 @@ import type {
 } from '@/types/production-workbench-contract'
 import type { WareFlowViewMode, EmpireGapItem } from '@/types/production-ui'
 import type { WareProductionFlow, DerivedProductionFlow } from '@/types/production-flow'
+import { isMineralId } from '@/store/logic/mineralDependencies'
 import type { ArchiveStationData } from '@/types/saveArchive'
 
 const DEFAULT_WAREFLOW_SETTINGS = {
@@ -42,6 +43,8 @@ export interface WareflowPresenterProps {
     transportMinutes?: number
   }>
   empireGaps: ComputedRef<{ operations: EmpireGapItem[]; supply: EmpireGapItem[] }>
+  isMineralAffected: (wareId: string) => boolean
+  showWareActions: (wareId: string) => boolean
   isWareLocked: (wareId: string) => boolean
   getResolvedLevel: (wareId: string) => number
   isWareOperable: (wareId: string) => boolean
@@ -118,6 +121,12 @@ export function useProductionWareflowPresenter(store: WareflowPresenterStore): U
     return store.session.workbenchMode === 'station' || store.session.workbenchMode === 'transit'
   })
 
+  const affectedWares = computed(() => {
+    const station = store.stationState
+    if (store.session.workbenchMode !== 'station' || station === null) return new Set<string>()
+    return new Set(station.mineralDependentWareIds)
+  })
+
   const props: WareflowPresenterProps = {
     workbenchMode: computed(() => store.session.workbenchMode),
     visualMode: computed(() => store.session.visualMode),
@@ -152,6 +161,8 @@ export function useProductionWareflowPresenter(store: WareflowPresenterStore): U
       }
     }),
     empireGaps: computed(() => store.stationState?.empireGaps || { operations: [], supply: [] }),
+    isMineralAffected: (wareId: string) => affectedWares.value.has(wareId),
+    showWareActions: (wareId: string) => !isMineralId(wareId),
     isWareLocked: (wareId: string) => store.wareRuleActions.isWareLocked(wareId),
     getResolvedLevel: (wareId: string) => store.wareRuleActions.getResolvedLevel(wareId),
     isWareOperable: (wareId: string) => {

@@ -42,6 +42,8 @@ import {
   buildDerivedActiveStationState,
   buildDerivedTransitState
 } from './logic/productionStationShared'
+import { getSectorMissingMinerals, getMineralDependentWares } from './logic/mineralDependencies'
+import { findBestProducer } from './logic/bestModuleSelector'
 import { toProductionStation } from './logic/liveStationResolver'
 import { loadPlayerStationsFlatByArchiveId, createArchiveId } from '@/db/saveArchiveDB'
 import { createProductionModuleActions } from './actions/productionModuleActions'
@@ -1072,8 +1074,7 @@ export const useLiveProductionStore = defineStore('liveProduction', () => {
       },
       lastUpdated: derived?.lastUpdated || 0,
       lockedWares: [],
-      warePriority: {},
-      minerals: derived?.minerals || []
+      warePriority: {}
     }
   })
 
@@ -2410,6 +2411,16 @@ export const useLiveProductionStore = defineStore('liveProduction', () => {
     wareflowViewMode: wareflowViewMode.value
   }))
 
+  const liveMissingMinerals = computed(() => {
+    if (workbenchMode.value !== 'station') return []
+    const archive = archiveStation.value
+    let sectorMacro: string | undefined
+    if (archive !== null) sectorMacro = archive.sectorMacro
+    else sectorMacro = bindingStationPlan.value?.sectorMacro
+    if (sectorMacro === undefined) return []
+    return getSectorMissingMinerals(gameData.mapResources.sectors[sectorMacro]?.resources)
+  })
+
   const stationState = computed<ProductionStationState | null>(() => {
     const wm = workbenchMode.value
     if (wm === 'overview') return null
@@ -2427,7 +2438,6 @@ export const useLiveProductionStore = defineStore('liveProduction', () => {
       : activeStation.value!.name
     const stationType = 'industrial' as const
     const stationCount = 1
-    const stationMinerals: string[] = []
 
     return {
       entityType,
@@ -2435,7 +2445,11 @@ export const useLiveProductionStore = defineStore('liveProduction', () => {
       name: entityName,
       stationType,
       count: stationCount,
-      minerals: stationMinerals,
+      mineralDependentWareIds: [...getMineralDependentWares(
+        state.productionFlows, liveMissingMinerals.value, lockedWares.value,
+        wareId => findBestProducer(wareId, settings.value.racePreference, state.resolvedModules, gameData.modulesMap, gameData.waresMap)
+      )],
+      missingMinerals: liveMissingMinerals.value,
       plannedModules: state.plannedModules,
       effectivePlannedModules: state.effectivePlannedModules || state.plannedModules,
       recommendedModules: state.recommendedModules || [],
