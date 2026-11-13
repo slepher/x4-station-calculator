@@ -29,7 +29,7 @@ const shouldHide = computed(() => {
   return logicFlow.isDragging && !logicFlow.isBuildFlowDragging
 })
 
-const hasContent = computed(() => presenter.lineCards.value.length > 0)
+const hasContent = presenter.hasContent
 const hasArchived = computed(() => presenter.archivedGroupIds.value.length > 0)
 
 const showArchiveModal = ref(false)

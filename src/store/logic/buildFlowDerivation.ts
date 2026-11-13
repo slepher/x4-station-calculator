@@ -216,11 +216,10 @@ export function deriveBuildFlowView(
   const archivedItems: Array<{ group: ProductionLineGroup; sourceTags: BuildFlowTag[] }> = []
   
   for (const group of eligibleGroups) {
-    if (!isGroupInBuildFlow(group, demandMaterialSet)) continue
     const sourceTags = computeSourceTags(group, demandMaterialSet, getWareLabel)
     if (archivedSet.has(group.id)) {
       archivedItems.push({ group, sourceTags })
-    } else {
+    } else if (isGroupInBuildFlow(group, demandMaterialSet)) {
       activeItems.push({ group, sourceTags })
     }
   }

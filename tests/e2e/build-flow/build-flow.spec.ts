@@ -91,7 +91,16 @@ test.describe('build-flow current behavior', () => {
     })
 
     test('real drag binds the exact source and target', async ({ page }) => {
-      await source(page).dragTo(target(page))
+      await source(page).scrollIntoViewIfNeeded()
+      const from = await source(page).boundingBox()
+      const to = await target(page).boundingBox()
+      if (!from || !to) throw new Error('Build-flow drag tags are not visible')
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2, { steps: 5 })
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 15 })
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2)
+      await page.mouse.up()
       await expect.poll(() => state(page).then(value => value.assignments)).toEqual([ASSIGNMENT])
       await expect(target(page).locator('.target-tag-unbind')).toBeVisible()
       await expect(solidEdges(page)).toHaveCount(1)
@@ -121,7 +130,7 @@ test.describe('build-flow current behavior', () => {
         assignments: [],
         archived: ['lf-1-g1'],
       })
-      await expect(page.locator('.build-flow-zone')).toHaveCount(0)
+      await expect(page.locator('.build-flow-zone')).toBeVisible()
       await page.getByTestId('toolbar-save-btn').click()
       await expect(page.getByTestId('dialog-backdrop')).toHaveCount(0)
       await page.reload()
@@ -134,7 +143,10 @@ test.describe('build-flow current behavior', () => {
       })
       await page.getByTestId('language-select').selectOption('zh-CN')
       await page.getByTestId('top-view-btn-flow').click()
-      await expect(page.locator('.build-flow-zone')).toHaveCount(0)
+      await expect(page.locator('.build-flow-zone')).toBeVisible()
+      await page.locator('.build-flow-zone').getByRole('button', { name: /已归档.*1|Archived.*1/ }).click()
+      await page.getByRole('button', { name: /^恢复$|^Restore$/ }).click()
+      await expect(page.locator('.build-flow-line-card')).toHaveCount(1)
     })
   })
 })

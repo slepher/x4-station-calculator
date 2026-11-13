@@ -785,7 +785,7 @@ export const useLogicFlowStore = defineStore('logicFlow', () => {
 
     while (hasChanged) {
       hasChanged = false
-      // 所有非根节点（包括自动生成的和被提升但失去了下游的）都应参与清理检查
+      // 独立生产目标保留；其余节点在失去全部下游需求时清理。
       const candidates = group.nodes.filter(n => !n.isRoot)
       
       candidates.forEach(node => {
@@ -897,6 +897,7 @@ export const useLogicFlowStore = defineStore('logicFlow', () => {
     if (node && node.source === 'auto') {
       node.source = 'manual'
       node.isAuto = false
+      node.isRoot = true
     }
   }
 

@@ -56,6 +56,7 @@ export interface BuildFlowRow {
 }
 
 export interface UseBuildFlowPresenterReturn {
+  hasContent: ComputedRef<boolean>
   lineCards: ComputedRef<BuildFlowLineCard[]>
   buildFlowGroups: ComputedRef<BuildFlowGroup[]>
   cardRows: ComputedRef<BuildFlowRow[][]>
@@ -93,6 +94,7 @@ export function useBuildFlowPresenter(store: BuildFlowPresenterStore): UseBuildF
   const isDragging = computed(() => store.isDragging.value)
   const archivedGroupIds = computed(() => getArchivedGroupIds())
   const archivedLineCards = computed(() => store.archivedLineCards.value)
+  const hasContent = computed(() => lineCards.value.length > 0 || archivedLineCards.value.length > 0)
 
   const groupIdToGroupKey = computed(() => {
     const map = new Map<string, string>()
@@ -314,6 +316,7 @@ export function useBuildFlowPresenter(store: BuildFlowPresenterStore): UseBuildF
   }
 
   return {
+    hasContent,
     lineCards,
     buildFlowGroups,
     cardRows,
