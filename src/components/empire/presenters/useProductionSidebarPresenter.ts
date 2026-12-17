@@ -20,6 +20,7 @@ import terraformingExpandedIcon from '@/components/icons/sidebar-fold/terraformi
 import stationGroupCollapsedIcon from '@/components/icons/sidebar-fold/station-group-collapsed.svg?no-inline'
 import stationGroupExpandedIcon from '@/components/icons/sidebar-fold/station-group-expanded.svg?no-inline'
 import i18n from '@/i18n'
+import { useAppDialogPresenter } from '@/components/common/presenters/useAppDialogPresenter'
 
 type Station = { id: string; name: string; sectorId?: string | null; type?: StationType; tag?: string; factoryGroup?: string }
 interface CommonStore {
@@ -371,7 +372,7 @@ export function useProductionSidebarPresenter(source: SidebarSource) {
     return true
   }
   const menuActions = computed(() => menu.value === null ? [] : actionsFor(menu.value.id))
-  function runMenuAction(action: SidebarMenuAction) {
+  async function runMenuAction(action: SidebarMenuAction) {
     const target = menu.value
     if (target === null) return
     if (target.contextId !== contextId.value || !actionsFor(target.id).some(item => item.id === action)) { feedback.value = t('sidebar.unavailable'); menu.value = null; return }
@@ -379,8 +380,15 @@ export function useProductionSidebarPresenter(source: SidebarSource) {
     else if (action === 'pin') togglePin(target.id)
     else if (source.mode === 'blueprint' && action === 'rename') {
       const station = stations.value.find(station => station.id === target.id)!
-      const name = window.prompt(t('sector.rename_station'), station.name)
-      if (name !== null && name.trim().length > 0) source.store.renameStation(target.id, name.trim())
+      menu.value = null
+      const name = await useAppDialogPresenter().requestText({
+        title: t('sector.rename_station'), message: '', initialValue: station.name,
+        inputLabel: t('sector.rename_station'), emptyError: t('menu.placeholder_enter_name'),
+        confirmLabel: t('ui.save'), tone: 'primary'
+      })
+      if (name !== null && target.contextId === contextId.value && stations.value.some(station => station.id === target.id)) {
+        source.store.renameStation(target.id, name)
+      }
     } else if (source.mode === 'blueprint' && action === 'duplicate') source.store.duplicateStation(target.id)
     else if (source.mode === 'live' && action === 'binding') source.store.jumpToMapBinding(target.id, 'station')
     menu.value = null

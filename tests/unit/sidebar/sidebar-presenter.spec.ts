@@ -4,6 +4,7 @@ import { effectScope, nextTick, reactive, type EffectScope } from 'vue'
 import { useProductionSidebarPresenter, type SidebarSource } from '@/components/empire/presenters/useProductionSidebarPresenter'
 import { useProductionSidebarStateStore } from '@/store/useProductionSidebarStateStore'
 import { useActiveViewStore } from '@/store/useActiveViewStore'
+import { useAppDialogPresenter } from '@/components/common/presenters/useAppDialogPresenter'
 
 const mocks = vi.hoisted(() => ({ binding: null as any, update: vi.fn(), terraform: null as any }))
 vi.mock('@/store/useSaveBindingStore', () => ({ useSaveBindingStore: () => ({ get isDirty() { return false }, updateGroupMetadata: mocks.update }) }))
@@ -25,7 +26,7 @@ beforeEach(() => {
     return true
   })
 })
-afterEach(() => { scopes.forEach(scope => scope.stop()); scopes = [] })
+afterEach(() => { useAppDialogPresenter().cancel(); scopes.forEach(scope => scope.stop()); scopes = [] })
 function setup(mode: 'blueprint' | 'live' = 'live', ready = true) {
   const common = {
     session: { workbenchMode: 'station', activeStationId: 's1', activeTransitSectorId: null }, tabSemanticsById: {},
@@ -82,7 +83,7 @@ describe('sidebar source and actions (tasks 1, 2, 4, 9)', () => {
     presenter.select('s1')
     expect(store.selectStation).toHaveBeenCalledWith('s1')
   })
-  it('uses one menu action matrix and revalidates identity/permissions before actions and deletion', () => {
+  it('uses one menu action matrix and revalidates identity/permissions before actions and deletion', async () => {
     const { presenter, store } = setup()
     presenter.openMenu('s1')
     expect(presenter.menuActions.map(action => action.id)).toEqual(['binding', 'pin'])
@@ -104,10 +105,24 @@ describe('sidebar source and actions (tasks 1, 2, 4, 9)', () => {
     const blueprint = setup('blueprint')
     blueprint.presenter.openMenu('s1')
     expect(blueprint.presenter.menuActions.map(action => action.id)).toEqual(['rename', 'duplicate', 'delete', 'pin'])
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValue('  Renamed  ')
-    blueprint.presenter.runMenuAction('rename')
+    const pending = blueprint.presenter.runMenuAction('rename')
+    const dialog = useAppDialogPresenter()
+    expect(blueprint.store.renameStation).not.toHaveBeenCalled()
+    dialog.inputValue.value = '  Renamed  '
+    dialog.accept()
+    await pending
     expect(blueprint.store.renameStation).toHaveBeenCalledWith('s1', 'Renamed')
-    prompt.mockRestore()
+  })
+  it('does not rename a station after the active blueprint context changes while the prompt is open', async () => {
+    const { presenter, store } = setup('blueprint')
+    presenter.openMenu('s1')
+    const pending = presenter.runMenuAction('rename')
+    store.activeEmpire = { id: 'other-empire' }
+    const dialog = useAppDialogPresenter()
+    dialog.inputValue.value = 'Wrong context'
+    dialog.accept()
+    await pending
+    expect(store.renameStation).not.toHaveBeenCalled()
   })
 })
 
