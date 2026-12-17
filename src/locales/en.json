@@ -1091,6 +1091,8 @@
     "moveUp": "Move Up",
     "moveDown": "Move Down",
     "removeGroup": "Remove Group",
+    "confirmRemoveGroup": "Remove this production line group? This action cannot be undone.",
+    "confirmClearAll": "Clear all production line groups? This action cannot be undone.",
     "promoteToManual": "Promote to Manual",
     "remove": "Remove",
     "preview": "Preview",

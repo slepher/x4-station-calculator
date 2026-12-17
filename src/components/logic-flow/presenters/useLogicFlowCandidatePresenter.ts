@@ -6,6 +6,7 @@ import { getLogicFlowGroupDisplayName } from '@/store/logic/logicFlowGroupName'
 import { useX4I18n } from '@/utils/UseX4I18n'
 import { useTitleEditor } from '@/composables/useTitleEditor'
 import { useToolbarWorkflowController } from '@/composables/useToolbarWorkflowController'
+import { useAppDialogPresenter } from '@/components/common/presenters/useAppDialogPresenter'
 
 type CandidateCategory = 'industrial' | 'agricultural'
 
@@ -26,6 +27,7 @@ export function useLogicFlowCandidatePresenter() {
   const { translateShip } = useX4I18n()
   const gameData = useGameDataStore()
   const logicFlow = useLogicFlowStore()
+  const { requestConfirmation } = useAppDialogPresenter()
   const toolbarWorkflow = useToolbarWorkflowController({ t, translateShip })
   const activeCategory = ref<CandidateCategory>('industrial')
   const activeSubCategory = ref('default')
@@ -217,8 +219,11 @@ export function useLogicFlowCandidatePresenter() {
     activeMenuWareId.value = wareId
   }
 
-  function clearAll() {
-    if (confirm('确定要清空所有产线组吗？此操作不可撤销。')) logicFlow.clearAllGroups()
+  async function clearAll() {
+    const groups = logicFlow.groups
+    if (await requestConfirmation({ title: t('logicFlow.clearAll'), message: t('logicFlow.confirmClearAll'), confirmLabel: t('logicFlow.clearAll') })) {
+      if (logicFlow.groups === groups) logicFlow.clearAllGroups()
+    }
   }
 
   function addWare(ware: { id: string }) {

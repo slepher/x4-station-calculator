@@ -1091,6 +1091,8 @@
     "moveUp": "上移",
     "moveDown": "下移",
     "removeGroup": "删除产线组",
+    "confirmRemoveGroup": "确定要删除此产线组吗？此操作不可撤销。",
+    "confirmClearAll": "确定要清空所有产线组吗？此操作不可撤销。",
     "promoteToManual": "提升为手动",
     "remove": "删除",
     "preview": "预览",

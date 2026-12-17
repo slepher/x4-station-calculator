@@ -7,6 +7,7 @@ import { getLogicFlowGroupDisplayName } from '@/store/logic/logicFlowGroupName'
 import { useI18n } from 'vue-i18n'
 import type { ProductionLineGroup, FlowNode } from '@/types/x4'
 import FlowNodeComponent from './FlowNode.vue'
+import { useLogicFlowPlanningPresenter } from './presenters/useLogicFlowPlanningPresenter'
 
 const props = defineProps<{
   group: ProductionLineGroup
@@ -15,6 +16,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const logicFlow = useLogicFlowStore()
 const gameData = useGameDataStore()
+const { requestRemoveGroup } = useLogicFlowPlanningPresenter()
 
 // 标题编辑状态
 const isEditingTitle = ref(false)
@@ -140,9 +142,7 @@ const handleToggleGroupLock = () => {
 }
 
 const removeGroup = () => {
-  if (confirm(`Remove production line group "${props.group.name}"?`)) {
-    logicFlow.removeGroup(props.group.id)
-  }
+  void requestRemoveGroup(props.group.id)
 }
 
 const isFirstGroup = computed(() => {
