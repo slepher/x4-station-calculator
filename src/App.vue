@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import MainWorkbench from './components/MainWorkbench.vue'
+import AppDialogHost from './components/common/AppDialogHost.vue'
 import DragTestPage from './components/test/DragTestPage.vue'
 import TestTemplateFlow from './components/test/GLM-Parent.vue'
 import MetricPanelPlayground from './components/test/MetricPanelPlayground.vue'
@@ -117,6 +118,7 @@ setTimeout(checkExportStores, 500);
 
 <template>
   <div id="app-root">
+    <AppDialogHost />
     <DragTestPage v-if="currentView === 'drag-test'" />
     <TestTemplateFlow v-else-if="currentView === 'template-flow'" />
     <MetricPanelPlayground v-else-if="currentView === 'metric-panel-test'" />
