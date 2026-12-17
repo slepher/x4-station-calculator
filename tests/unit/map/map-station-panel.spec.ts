@@ -59,5 +59,45 @@ describe('MapStationPanel custom drag', () => {
       clientY: 130
     }))
     expect(wrapper.emitted('drag-end')).toEqual([[]])
+    wrapper.unmount()
+  })
+
+  it('clears a drag on pointerup without mouseup and ends each drag only once', async () => {
+    const wrapper = mount(MapStationPanel, {
+      props: {
+        open: true,
+        items: [{ id: 'station-1', kind: 'station', name: 'Alpha', icon: 'factory', groupId: 'g1', groupName: 'Group 1' }]
+      }
+    })
+    const button = document.createElement('button')
+    button.disabled = true
+    button.addEventListener('pointerup', (event) => event.stopPropagation())
+    document.body.append(button)
+    try {
+      const item = wrapper.get('[data-testid="station-item-station-1"]')
+      await item.trigger('mousedown', { button: 0, clientX: 100, clientY: 120 })
+      window.dispatchEvent(new MouseEvent('mousemove', { clientX: 110, clientY: 130 }))
+      await wrapper.vm.$nextTick()
+      expect(item.classes()).toContain('map-station-panel__item--dragging')
+
+      // Chrome emits pointerup but suppresses mouseup over disabled buttons.
+      button.dispatchEvent(new Event('pointerup', { bubbles: true }))
+      await wrapper.vm.$nextTick()
+      expect(item.classes()).not.toContain('map-station-panel__item--dragging')
+      expect(wrapper.emitted('drag-end')).toEqual([[]])
+      window.dispatchEvent(new MouseEvent('mousemove', { clientX: 120, clientY: 140 }))
+      window.dispatchEvent(new MouseEvent('mouseup'))
+      expect(wrapper.emitted('drag-start')).toHaveLength(1)
+      expect(wrapper.emitted('drag-end')).toHaveLength(1)
+
+      await item.trigger('mousedown', { button: 0, clientX: 100, clientY: 120 })
+      window.dispatchEvent(new MouseEvent('mousemove', { clientX: 110, clientY: 130 }))
+      button.dispatchEvent(new Event('pointerup', { bubbles: true }))
+      expect(wrapper.emitted('drag-start')).toHaveLength(2)
+      expect(wrapper.emitted('drag-end')).toHaveLength(2)
+    } finally {
+      wrapper.unmount()
+      button.remove()
+    }
   })
 })

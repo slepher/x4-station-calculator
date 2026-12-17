@@ -136,12 +136,15 @@ const onItemMouseDown = (event: MouseEvent, item: MapStationPanelItem) => {
 if (typeof window !== 'undefined') {
   window.addEventListener('mousemove', onWindowMouseMove)
   window.addEventListener('mouseup', onWindowMouseUp)
+  // Disabled controls can suppress mouseup; pointerup still ends the source drag.
+  window.addEventListener('pointerup', onWindowMouseUp, true)
 }
 
 onBeforeUnmount(() => {
   if (typeof window === 'undefined') return
   window.removeEventListener('mousemove', onWindowMouseMove)
   window.removeEventListener('mouseup', onWindowMouseUp)
+  window.removeEventListener('pointerup', onWindowMouseUp, true)
 })
 
 watch(() => props.open, (open) => {
