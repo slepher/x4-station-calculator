@@ -1,47 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { useSaveBindingStore } from '@/store/useSaveBindingStore'
-import { useSaveStore } from '@/store/useSaveStore'
-import { useActiveViewStore } from '@/store/useActiveViewStore'
-import { useLiveProductionStore } from '@/store/useLiveProductionStore'
+import { useLoadLivePlanPresenter } from '@/components/common/presenters/useLoadPlanPresenters'
 
-const props = defineProps<{
-  isOpen: boolean
-}>()
-
+defineProps<{ isOpen: boolean }>()
 const emit = defineEmits(['close'])
 const { t } = useI18n()
-const saveBindingStore = useSaveBindingStore()
-const saveStore = useSaveStore()
-const activeViewStore = useActiveViewStore()
-const liveStore = useLiveProductionStore()
-
+const { plans, load, remove: handleDeleteBinding } = useLoadLivePlanPresenter()
 const formatDate = (ts: number) => new Date(ts).toLocaleString()
-
-function bindingHasValidArchive(gameGuid: string): boolean {
-  const group = saveStore.archives.get(gameGuid)
-  return group?.saves.some(s => s.isValid) ?? false
-}
-
-const handleLoadBinding = async (gameGuid: string) => {
-  if (!bindingHasValidArchive(gameGuid)) return
-  await liveStore.activateBinding(gameGuid)
-  emit('close')
-}
-
-const handleDeleteBinding = (gameGuid: string) => {
-  if (confirm(t('planning.confirm_delete_binding'))) {
-    const idx = saveBindingStore.savedBindings.list.findIndex(b => b.gameGuid === gameGuid)
-    if (idx >= 0) {
-      saveBindingStore.savedBindings.list.splice(idx, 1)
-      saveBindingStore.writeState()
-      if (saveBindingStore.activeGameGuid === gameGuid) {
-        activeViewStore.activeBinding = null
-        activeViewStore.activeBindingStation = null
-        saveBindingStore.clearDraft()
-      }
-    }
-  }
+async function handleLoadBinding(id: string) {
+  if (await load(id)) emit('close')
 }
 </script>
 
@@ -67,19 +34,19 @@ const handleDeleteBinding = (gameGuid: string) => {
       </div>
 
       <div class="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
-        <div v-if="saveBindingStore.savedBindings.list.length === 0" class="text-center py-12 text-slate-500 italic">
+        <div v-if="plans.length === 0" class="text-center py-12 text-slate-500 italic">
           {{ t('planning.no_saved_bindings') }}
         </div>
 
-        <div v-for="binding in saveBindingStore.savedBindings.list" :key="binding.gameGuid"
+        <div v-for="binding in plans" :key="binding.id"
           class="group bg-slate-700/40 border border-slate-600/50 rounded-md p-4 hover:border-cyan-500/50 hover:bg-slate-700/60 transition-all duration-200">
           <div class="flex justify-between items-start mb-2">
             <div class="flex items-center gap-2">
               <span class="text-lg">🎮</span>
               <div>
                 <div class="font-bold text-lg text-cyan-100 mb-1 group-hover:text-cyan-400 transition-colors">
-                  {{ binding.bindingName || binding.gameGuid.slice(0, 8) }}
-                  <span v-if="!bindingHasValidArchive(binding.gameGuid)"
+                  {{ binding.name }}
+                  <span v-if="!binding.canLoad"
                     class="text-red-400 text-sm font-normal ml-1">[{{ t('planning.archive_invalid') }}]</span>
                 </div>
                 <div class="text-xs text-slate-500 font-mono">{{ formatDate(binding.updatedAt) }}</div>
@@ -87,20 +54,20 @@ const handleDeleteBinding = (gameGuid: string) => {
             </div>
             <div class="flex gap-2">
               <div class="text-xs text-slate-400 bg-slate-600/50 px-2 py-1 rounded">
-                {{ binding.groups.length }} {{ t('planning.groups_count') }}
+                {{ binding.groupCount }} {{ t('planning.groups_count') }}
               </div>
               <div class="text-xs text-slate-400 bg-slate-600/50 px-2 py-1 rounded">
-                {{ binding.stationPlans.length }} {{ t('sector.stations_count') }}
+                {{ binding.stationCount }} {{ t('sector.stations_count') }}
               </div>
             </div>
           </div>
 
           <div class="flex items-center gap-3 pt-2 border-t border-slate-700/50">
-            <button @click="handleLoadBinding(binding.gameGuid)"
-              :disabled="!bindingHasValidArchive(binding.gameGuid)"
+            <button @click="handleLoadBinding(binding.id)"
+              :disabled="!binding.canLoad"
               :class="[
                 'flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider rounded transition px-3 py-1.5',
-                bindingHasValidArchive(binding.gameGuid)
+                binding.canLoad
                   ? 'text-cyan-400 hover:text-cyan-300 hover:bg-cyan-900/30'
                   : 'text-slate-600 cursor-not-allowed'
               ]">
@@ -114,7 +81,7 @@ const handleDeleteBinding = (gameGuid: string) => {
 
             <div class="flex-1"></div>
 
-            <button @click="handleDeleteBinding(binding.gameGuid)"
+            <button @click="handleDeleteBinding(binding.id)"
               class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-red-400 hover:text-red-300 hover:bg-red-900/30 px-3 py-1.5 rounded transition">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="3 6 5 6 21 6" />

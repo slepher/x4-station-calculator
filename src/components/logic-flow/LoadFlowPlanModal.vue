@@ -1,48 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { useGameDataStore } from '@/store/useGameDataStore'
-import { useLogicFlowStore } from '@/store/useLogicFlowStore'
-import { getLogicFlowGroupDisplayName } from '@/store/logic/logicFlowGroupName'
-import type { SavedFlowGroup } from '@/types/x4'
+import { useLoadFlowPlanPresenter } from '@/components/common/presenters/useLoadPlanPresenters'
 
-const props = defineProps<{
-  isOpen: boolean
-}>()
-
+defineProps<{ isOpen: boolean }>()
 const emit = defineEmits(['close'])
 const { t } = useI18n()
-const gameData = useGameDataStore()
-const store = useLogicFlowStore()
-
+const { plans, load, remove: handleDeletePlan } = useLoadFlowPlanPresenter()
 const formatDate = (ts: number) => new Date(ts).toLocaleString()
-
-const handleLoadPlan = (index: number) => {
-  if (store.isDirty && store.groups.length > 0) {
-    if (!confirm(t('planning.confirm_load_with_unsaved'))) {
-      return
-    }
-  }
-  store.loadPlan(index)
-  emit('close')
-}
-
-const getPlanDescription = (groups: SavedFlowGroup[]) => {
-  const groupNames = groups.map((group) => getLogicFlowGroupDisplayName(group, gameData.getWareDisplayName))
-  
-  if (groupNames.length <= 3) {
-    return groupNames.join(', ')
-  }
-  return groupNames.slice(0, 3).join(', ') + '...'
-}
-
-const getGroupNodeCount = (groups: SavedFlowGroup[]) => {
-  return groups.reduce((total, g) => total + g.nodes.length, 0)
-}
-
-const handleDeletePlan = (index: number) => {
-  if (confirm(t('planning.confirm_delete_plan'))) {
-    store.deletePlan(index)
-  }
+async function handleLoadPlan(id: string) {
+  if (await load(id)) emit('close')
 }
 </script>
 
@@ -68,30 +34,30 @@ const handleDeletePlan = (index: number) => {
       </div>
 
       <div class="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
-        <div v-if="store.savedPlans.list.length === 0" class="text-center py-12 text-slate-500 italic">
+        <div v-if="plans.length === 0" class="text-center py-12 text-slate-500 italic">
           {{ t('planning.no_saved_flow_plans') }}
         </div>
 
-        <div v-for="(plan, index) in store.savedPlans.list" :key="plan.id"
+        <div v-for="plan in plans" :key="plan.id"
           class="group bg-slate-700/40 border border-slate-600/50 rounded-md p-4 hover:border-purple-500/50 hover:bg-slate-700/60 transition-all duration-200">
           <div class="flex justify-between items-start mb-2">
             <div>
               <div class="font-bold text-lg text-purple-100 mb-1 group-hover:text-purple-400 transition-colors">{{
                 plan.name }}</div>
-              <div class="text-xs text-slate-500 font-mono">{{ formatDate(plan.lastUpdated) }}</div>
+              <div class="text-xs text-slate-500 font-mono">{{ formatDate(plan.updatedAt) }}</div>
             </div>
             <div class="text-xs text-slate-400 bg-slate-800/50 px-2 py-1 rounded">
-              {{ plan.groups.length }} {{ t('planning.groups_count') }} · {{ getGroupNodeCount(plan.groups) }} {{ t('planning.nodes_count') }}
+              {{ plan.groupCount }} {{ t('planning.groups_count') }} · {{ plan.nodeCount }} {{ t('planning.nodes_count') }}
             </div>
           </div>
 
           <div
             class="text-sm text-slate-300 mb-4 line-clamp-2 leading-relaxed bg-slate-800/50 p-2 rounded border border-slate-700/50">
-            {{ getPlanDescription(plan.groups) }}
+            {{ plan.description }}
           </div>
 
           <div class="flex items-center gap-3 pt-2 border-t border-slate-700/50">
-            <button @click="handleLoadPlan(index)"
+            <button @click="handleLoadPlan(plan.id)"
               class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-purple-400 hover:text-purple-300 hover:bg-purple-900/30 px-3 py-1.5 rounded transition">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M15 3h6v6" />
@@ -103,7 +69,7 @@ const handleDeletePlan = (index: number) => {
 
             <div class="flex-1"></div>
 
-            <button @click="handleDeletePlan(index)"
+            <button @click="handleDeletePlan(plan.id)"
               class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-red-400 hover:text-red-300 hover:bg-red-900/30 px-3 py-1.5 rounded transition">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="3 6 5 6 21 6" />

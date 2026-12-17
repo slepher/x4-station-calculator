@@ -1,49 +1,14 @@
 <script setup lang="ts">
-
 import { useI18n } from 'vue-i18n'
-import type { SavedModule } from '@/types/x4'
-import { useBlueprintProductionStore } from '@/store/useBlueprintProductionStore'
-import { useGameDataStore } from '@/store/useGameDataStore'
-import { useX4I18n } from '@/utils/UseX4I18n'
-const { translateModule } = useX4I18n()
-const gameData = useGameDataStore()
+import { useLoadBlueprintPlanPresenter } from '@/components/common/presenters/useLoadPlanPresenters'
 
-const props = defineProps<{
-  isOpen: boolean
-}>()
-
+defineProps<{ isOpen: boolean }>()
 const emit = defineEmits(['close'])
 const { t } = useI18n()
-const blueprintStore = useBlueprintProductionStore()
-
+const { plans, load, remove: handleDeleteEmpire } = useLoadBlueprintPlanPresenter()
 const formatDate = (ts: number) => new Date(ts).toLocaleString()
-
-const handleLoadEmpire = (empireId: string) => {
-  blueprintStore.loadEmpire(empireId)
-  emit('close')
-}
-
-const getStationDescription = (modules: SavedModule[]) => {
-  return [...modules]
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 3)
-    .map(m => {
-      const info = gameData.localizedModulesMap[m.id];
-      return `${m.count} x ${info ? translateModule(info) : m.id}`;
-    })
-    .join(', ') + (modules.length > 3 ? '...' : '');
-}
-
-const handleDeleteEmpire = (empireId: string) => {
-  if (confirm(t('planning.confirm_delete_plan'))) {
-    blueprintStore.deleteEmpire(empireId)
-  }
-}
-
-const getEmpireLastUpdated = (empireId: string) => {
-  const empire = blueprintStore.savedEmpires.list.find(e => e.id === empireId)
-  if (!empire || empire.stations.length === 0) return 0
-  return Math.max(...empire.stations.map(s => s.lastUpdated))
+async function handleLoadEmpire(id: string) {
+  if (await load(id)) emit('close')
 }
 </script>
 
@@ -69,11 +34,11 @@ const getEmpireLastUpdated = (empireId: string) => {
       </div>
 
       <div class="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
-        <div v-if="blueprintStore.savedEmpires.list.length === 0" class="text-center py-12 text-slate-500 italic">
+        <div v-if="plans.length === 0" class="text-center py-12 text-slate-500 italic">
           {{ t('planning.no_saved_plans') }}
         </div>
 
-        <div v-for="empire in blueprintStore.savedEmpires.list" :key="empire.id"
+        <div v-for="empire in plans" :key="empire.id"
           class="group bg-slate-700/40 border border-slate-600/50 rounded-md p-4 hover:border-blue-500/50 hover:bg-slate-700/60 transition-all duration-200">
           <div class="flex justify-between items-start mb-2">
             <div class="flex items-center gap-2">
@@ -81,22 +46,22 @@ const getEmpireLastUpdated = (empireId: string) => {
               <div>
                 <div class="font-bold text-lg text-blue-100 mb-1 group-hover:text-blue-400 transition-colors">{{
                   empire.name }}</div>
-                <div class="text-xs text-slate-500 font-mono">{{ formatDate(getEmpireLastUpdated(empire.id)) }}</div>
+                <div class="text-xs text-slate-500 font-mono">{{ formatDate(empire.updatedAt) }}</div>
               </div>
             </div>
             <div class="text-xs text-slate-400 bg-slate-600/50 px-2 py-1 rounded">
-              {{ empire.stations.length }} {{ t('sector.stations_count') }}
+              {{ empire.stationCount }} {{ t('sector.stations_count') }}
             </div>
           </div>
 
           <div class="mb-3">
-            <div v-for="station in empire.stations.slice(0, 2)" :key="station.id" 
+            <div v-for="station in empire.stations" :key="station.id"
               class="text-sm text-slate-300 mb-1 line-clamp-1 leading-relaxed bg-slate-800/50 p-2 rounded border border-slate-700/50">
               <span class="font-medium">{{ station.name }}:</span>
-              {{ getStationDescription(station.modules) }}
+              {{ station.description }}
             </div>
-            <div v-if="empire.stations.length > 2" class="text-xs text-slate-500 italic ml-2">
-              +{{ empire.stations.length - 2 }} more...
+            <div v-if="empire.stationCount > 2" class="text-xs text-slate-500 italic ml-2">
+              +{{ empire.stationCount - 2 }} more...
             </div>
           </div>
 
