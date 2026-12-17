@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { MapSectorPolygonCluster } from '@/composables/useMapSvgSectors'
 
 const props = defineProps<{
@@ -29,35 +29,25 @@ const effectiveViewBox = computed(() => props.viewBoxBounds || {
 })
 
 const queueDraw = () => {
-  if (redrawFrame !== null) cancelAnimationFrame(redrawFrame)
+  if (redrawFrame !== null) return
   redrawFrame = requestAnimationFrame(() => {
     redrawFrame = null
     draw()
   })
 }
 
-const drawLabel = (
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  fontSize: number,
-  weight: number,
-  fill: string
-) => {
-  const viewBox = effectiveViewBox.value
-  const scaleX = props.viewportWidth / Math.max(1, viewBox.width)
-  const scaleY = props.viewportHeight / Math.max(1, viewBox.height)
-  const screenX = (x - viewBox.left) * scaleX
-  const screenY = (y - viewBox.top) * scaleY
-  const screenFontSize = Math.max(8, fontSize * scaleY)
-
-  ctx.font = `${weight} ${screenFontSize}px ${props.mapFontFamily}`
-  ctx.fillStyle = fill
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'top'
-  ctx.fillText(text, screenX, screenY)
-}
+// Viewport changes do not invalidate label geometry or highlighting.
+const labels = computed(() => props.clusterPolygons.flatMap(cluster => {
+  const single = cluster.sectors.length === 1
+  return cluster.sectors.map(sector => ({
+    text: sector.label,
+    x: sector.sx,
+    y: single ? cluster.singleLabelY ?? sector.labelY : sector.labelY,
+    size: single ? cluster.singleLabelFontSize ?? props.sectorLabelFontSize : sector.labelFontSize,
+    weight: props.sectorLabelWeight(sector.id),
+    fill: props.sectorLabelFill(sector.id)
+  }))
+}))
 
 const draw = () => {
   const canvas = canvasRef.value
@@ -81,54 +71,42 @@ const draw = () => {
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   ctx.scale(dpr, dpr)
 
-  props.clusterPolygons.forEach((cluster) => {
-    if (cluster.sectors.length === 1) {
-      const sectorId = cluster.sectors[0]?.id || ''
-      drawLabel(
-        ctx,
-        cluster.singleLabel || cluster.sectors[0]?.label || '',
-        cluster.sectors[0]?.sx || cluster.cx,
-        cluster.singleLabelY || cluster.sectors[0]?.labelY || 0,
-        cluster.singleLabelFontSize || props.sectorLabelFontSize,
-        props.sectorLabelWeight(sectorId),
-        props.sectorLabelFill(sectorId)
-      )
-      return
-    }
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'top'
 
-    cluster.sectors.forEach((sector) => {
-      drawLabel(
-        ctx,
-        sector.label,
-        sector.sx,
-        sector.labelY,
-        sector.labelFontSize,
-        props.sectorLabelWeight(sector.id),
-        props.sectorLabelFill(sector.id)
-      )
-    })
-  })
+  const box = effectiveViewBox.value
+  const scaleX = props.viewportWidth / Math.max(1, box.width)
+  const scaleY = props.viewportHeight / Math.max(1, box.height)
+  let lastSize = 0
+  let lastWeight = 0
+  let lastFill = ''
+  for (const label of labels.value) {
+    const x = (label.x - box.left) * scaleX
+    const y = (label.y - box.top) * scaleY
+    const size = Math.max(8, label.size * scaleY)
+    // Leave room for glyphs crossing an edge, including CJK and fallback fonts.
+    const margin = (label.text.length + 2) * size
+    if (y < -2 * size || y > displayHeight + size || x < -margin || x > displayWidth + margin) continue
+
+    if (lastSize !== size || lastWeight !== label.weight) {
+      ctx.font = label.weight + ' ' + size + 'px ' + props.mapFontFamily
+      lastSize = size
+      lastWeight = label.weight
+    }
+    if (x < 0 || x > displayWidth || y < 0 || y > displayHeight) {
+      const bounds = ctx.measureText(label.text)
+      if (x + bounds.actualBoundingBoxRight < -1 || x - bounds.actualBoundingBoxLeft > displayWidth + 1 ||
+          y + bounds.actualBoundingBoxDescent < -1 || y - bounds.actualBoundingBoxAscent > displayHeight + 1) continue
+    }
+    if (lastFill !== label.fill) {
+      ctx.fillStyle = label.fill
+      lastFill = label.fill
+    }
+    ctx.fillText(label.text, x, y)
+  }
 }
 
-watchEffect(() => {
-  void props.viewportWidth
-  void props.viewportHeight
-  void props.viewBoxBounds
-  void props.mapFontFamily
-  props.clusterPolygons.forEach((cluster) => {
-    if (cluster.sectors.length === 1) {
-      const sectorId = cluster.sectors[0]?.id || ''
-      void props.sectorLabelWeight(sectorId)
-      void props.sectorLabelFill(sectorId)
-      return
-    }
-    cluster.sectors.forEach((sector) => {
-      void props.sectorLabelWeight(sector.id)
-      void props.sectorLabelFill(sector.id)
-    })
-  })
-  queueDraw()
-})
+watch([labels, effectiveViewBox, () => props.viewportWidth, () => props.viewportHeight, () => props.mapFontFamily], queueDraw)
 
 onMounted(() => {
   queueDraw()
