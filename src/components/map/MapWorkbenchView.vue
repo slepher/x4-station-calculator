@@ -904,6 +904,7 @@ const factionColorMap = computed<Record<string, string> | undefined>(() => {
 })
 
 const updateViewportSize = () => {
+  flushWheelZoom()
   const viewport = viewportRef.value
   if (!viewport) {
     viewportSize.value = { width: 0, height: 0 }
@@ -928,10 +929,10 @@ const mapViewBoxBounds = computed(() => {
 
 const clampScale = (next: number) => Math.min(maxScale.value, Math.max(minScale.value, next))
 
-const clampPan = (nextX: number, nextY: number) => {
+const getClampedPan = (nextX: number, nextY: number, zoom: number) => {
   const { width: vw, height: vh } = viewportSize.value
-  const scaledW = imageNaturalWidth.value * scale.value
-  const scaledH = imageNaturalHeight.value * scale.value
+  const scaledW = imageNaturalWidth.value * zoom
+  const scaledH = imageNaturalHeight.value * zoom
 
   let x = nextX
   let y = nextY
@@ -950,8 +951,13 @@ const clampPan = (nextX: number, nextY: number) => {
     y = Math.min(0, Math.max(minY, y))
   }
 
-  panX.value = x
-  panY.value = y
+  return { x, y }
+}
+
+const clampPan = (nextX: number, nextY: number) => {
+  const pan = getClampedPan(nextX, nextY, scale.value)
+  panX.value = pan.x
+  panY.value = pan.y
 }
 
 const applyScaleFromSlider = (value: number) => {
@@ -1634,6 +1640,7 @@ const fitSectors = (sectorIds: string[]) => {
 }
 
 const onSliderInput = (event: Event) => {
+  flushWheelZoom()
   const input = event.target as HTMLInputElement
   const value = Number(input.value)
   zoomPercent.value = value
@@ -1904,6 +1911,7 @@ const onSavePoiFocus = async (poi: SavePoiOverlayItem) => {
 const onMouseDown = (event: MouseEvent) => {
   if (draggingPlacementItem.value) return
   if (event.button !== 0) return
+  flushWheelZoom()
   event.preventDefault()
   clearBrowserSelection()
   closeTooltip()
@@ -1951,9 +1959,26 @@ const onMouseMove = (event: MouseEvent) => {
     placementPreview.value = resolveBindingPreviewAtPointer(event.clientX, event.clientY)
   }
   if (!isDragging.value) return
+  flushWheelZoom()
   const dx = event.clientX - dragStartX.value
   const dy = event.clientY - dragStartY.value
   clampPan(dragOriginX.value + dx, dragOriginY.value + dy)
+}
+
+let wheelFrame: number | null = null
+let pendingZoom: { scale: number; x: number; y: number } | null = null
+
+const flushWheelZoom = () => {
+  if (wheelFrame !== null) cancelAnimationFrame(wheelFrame)
+  wheelFrame = null
+  if (!pendingZoom) return
+  triggerZoomSettling()
+  scale.value = pendingZoom.scale
+  panX.value = pendingZoom.x
+  panY.value = pendingZoom.y
+  pendingZoom = null
+  syncSliderFromScale()
+  scheduleZoomTooltipRestore()
 }
 
 const onWheel = (event: WheelEvent) => {
@@ -1970,21 +1995,20 @@ const onWheel = (event: WheelEvent) => {
 
   const mouseX = event.clientX - rect.left
   const mouseY = event.clientY - rect.top
-  const contentX = (mouseX - panX.value) / scale.value
-  const contentY = (mouseY - panY.value) / scale.value
+  // Preserve each wheel step's cursor anchor and bounds, but publish only once per frame.
+  const current = pendingZoom ?? { scale: scale.value, x: panX.value, y: panY.value }
+  const contentX = (mouseX - current.x) / current.scale
+  const contentY = (mouseY - current.y) / current.scale
 
   const zoomStep = 0.08
   const factor = event.deltaY < 0 ? (1 + zoomStep) : (1 - zoomStep)
-  const nextScale = clampScale(scale.value * factor)
-  if (nextScale === scale.value) return
+  const nextScale = clampScale(current.scale * factor)
+  if (nextScale === current.scale) return
 
-  triggerZoomSettling()
-  scale.value = nextScale
   const nextPanX = mouseX - contentX * nextScale
   const nextPanY = mouseY - contentY * nextScale
-  clampPan(nextPanX, nextPanY)
-  syncSliderFromScale()
-  scheduleZoomTooltipRestore()
+  pendingZoom = { scale: nextScale, ...getClampedPan(nextPanX, nextPanY, nextScale) }
+  if (wheelFrame === null) wheelFrame = requestAnimationFrame(flushWheelZoom)
 }
 
 const stopDrag = () => {
@@ -2197,6 +2221,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (wheelFrame !== null) cancelAnimationFrame(wheelFrame)
   window.removeEventListener('resize', onResize)
   viewportResizeObserver.value?.disconnect()
   viewportResizeObserver.value = null
